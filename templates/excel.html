@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cost Sheet Generator - Admin Panel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #1F4E79;
+            --secondary-color: #70AD47;
+            --excel-green: #217346;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            min-height: 100vh;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, var(--excel-green), #1e5c39);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 25px rgba(0,0,0,0.12);
+        }
+        
+        .entry-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            position: relative;
+            border-left: 4px solid var(--excel-green);
+        }
+        
+        .entry-number {
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            width: 30px;
+            height: 30px;
+            background: var(--excel-green);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .btn-excel {
+            background: var(--excel-green);
+            border-color: var(--excel-green);
+            color: white;
+        }
+        
+        .btn-excel:hover {
+            background: #1a5c38;
+            border-color: #1a5c38;
+            color: white;
+        }
+        
+        .btn-primary {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        .btn-primary:hover {
+            background: #164060;
+            border-color: #164060;
+        }
+        
+        #entries-container {
+            min-height: 200px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+        
+        .empty-state i {
+            font-size: 64px;
+            margin-bottom: 20px;
+            color: var(--excel-green);
+        }
+        
+        .form-label {
+            font-weight: 500;
+            color: #495057;
+            font-size: 0.85rem;
+        }
+        
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+        
+        .loading-overlay.show {
+            display: flex;
+        }
+        
+        .loading-content {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        
+        .download-modal .modal-body {
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .download-modal i {
+            font-size: 64px;
+            color: var(--excel-green);
+        }
+        
+        .nav-link-custom {
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        
+        .nav-link-custom:hover {
+            color: white;
+            background: rgba(255,255,255,0.1);
+        }
+        
+        .form-control, .form-select {
+            font-size: 0.9rem;
+        }
+        
+        .table-preview {
+            font-size: 0.8rem;
+            margin-top: 20px;
+        }
+        
+        .table-preview th {
+            background: var(--excel-green);
+            color: white;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        
+        .formula-badge {
+            background: #E7E6E6;
+            color: #333;
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark mb-4">
+        <div class="container">
+            <span class="navbar-brand mb-0 h1">
+                <i class="bi bi-file-earmark-excel me-2"></i>
+                Cost Sheet Generator
+            </span>
+            <div>
+                <a href="/" class="nav-link-custom">
+                    <i class="bi bi-file-earmark-ppt me-1"></i> PPT Maker
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        <div class="row">
+            <!-- Left Column - Entry Builder -->
+            <div class="col-lg-8">
+                <div class="card mb-4">
+                    <div class="card-header bg-white py-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="bi bi-table me-2"></i>Media Entries</h5>
+                            <button class="btn btn-excel btn-sm" onclick="addEntry()">
+                                <i class="bi bi-plus-lg me-1"></i>Add Entry
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="entries-container">
+                            <div class="empty-state" id="empty-state">
+                                <i class="bi bi-table"></i>
+                                <h5>No Entries Yet</h5>
+                                <p>Click "Add Entry" to start building your cost sheet</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Formula Reference -->
+                <div class="card">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0"><i class="bi bi-calculator me-2"></i>Auto-Generated Formulas</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p class="small mb-2"><span class="formula-badge">Sq. Ft.</span> = W × H × Units (or 230 for Bus Shelter)</p>
+                                <p class="small mb-2"><span class="formula-badge">Cost PM</span> = Purchase × Profit %</p>
+                                <p class="small mb-2"><span class="formula-badge">Cost/Days</span> = Cost PM ÷ 30 × Days</p>
+                                <p class="small mb-2"><span class="formula-badge">P&M</span> = Sq.Ft × Rate (22 for B-Lit, 17 for Flex)</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="small mb-2"><span class="formula-badge">Total</span> = Cost/Days + P&M</p>
+                                <p class="small mb-2"><span class="formula-badge">GST 18%</span> = Total × 18%</p>
+                                <p class="small mb-2"><span class="formula-badge">Net Total</span> = Total + GST</p>
+                                <p class="small mb-2"><span class="formula-badge">Profit</span> = Total - Purchase Cost</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Settings & Generate -->
+            <div class="col-lg-4">
+                <!-- Client Info -->
+                <div class="card mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0"><i class="bi bi-person me-2"></i>Client Information</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">Client Name</label>
+                            <input type="text" class="form-control" id="client-name" placeholder="Enter client name">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Campaign Days</label>
+                            <input type="number" class="form-control" id="campaign-days" value="30" min="1">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Profit Markup</label>
+                            <select class="form-select" id="profit-percentage">
+                                <option value="1.1">10% (1.1x)</option>
+                                <option value="1.15">15% (1.15x)</option>
+                                <option value="1.2" selected>20% (1.2x)</option>
+                                <option value="1.25">25% (1.25x)</option>
+                                <option value="1.3">30% (1.3x)</option>
+                            </select>
+                        </div>
+                        <div class="mb-0">
+                            <label class="form-label">P.O. Number Prefix</label>
+                            <input type="text" class="form-control" id="po-prefix" value="123/24-25">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Generate Button -->
+                <div class="card">
+                    <div class="card-body">
+                        <button class="btn btn-excel btn-lg w-100" onclick="generateExcel()">
+                            <i class="bi bi-file-earmark-excel me-2"></i>Generate Cost Sheet
+                        </button>
+                        <p class="text-muted small mt-2 mb-0 text-center">
+                            <span id="entry-count">0</span> entries ready
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="loading-content">
+            <div class="spinner-border text-success mb-3" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <h5>Generating Cost Sheet...</h5>
+            <p class="text-muted mb-0">Please wait</p>
+        </div>
+    </div>
+
+    <!-- Download Modal -->
+    <div class="modal fade download-modal" id="download-modal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <i class="bi bi-check-circle mb-3"></i>
+                    <h4>Cost Sheet Ready!</h4>
+                    <p class="text-muted">Your Excel file has been generated with all formulas</p>
+                    <a href="#" id="download-link" class="btn btn-excel btn-lg">
+                        <i class="bi bi-download me-2"></i>Download Excel
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Entry Template -->
+    <template id="entry-template">
+        <div class="entry-card" data-entry-id="">
+            <div class="entry-number"></div>
+            <button class="btn btn-sm btn-outline-danger position-absolute" style="top: 10px; right: 10px;" onclick="removeEntry(this)">
+                <i class="bi bi-trash"></i>
+            </button>
+            
+            <div class="row g-2">
+                <div class="col-md-2">
+                    <label class="form-label">Code</label>
+                    <input type="text" class="form-control entry-code" placeholder="8758">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Vendor</label>
+                    <input type="text" class="form-control entry-vendor" placeholder="Zen">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Width</label>
+                    <input type="number" class="form-control entry-width" placeholder="20">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Height</label>
+                    <input type="number" class="form-control entry-height" placeholder="20">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Area</label>
+                    <input type="text" class="form-control entry-area" placeholder="Andheri">
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label">Location</label>
+                    <input type="text" class="form-control entry-location" placeholder="Jog Flyover">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Media Type</label>
+                    <select class="form-select entry-media-type">
+                        <option value="Billboard">Billboard</option>
+                        <option value="DOOH">DOOH</option>
+                        <option value="Bus Shelter">Bus Shelter</option>
+                        <option value="Unipole">Unipole</option>
+                        <option value="Gantry">Gantry</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Traffic</label>
+                    <select class="form-select entry-traffic">
+                        <option value="MT">MT</option>
+                        <option value="ET">ET</option>
+                        <option value="Both">Both</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Type</label>
+                    <select class="form-select entry-lighting">
+                        <option value="F-Lit">F-Lit</option>
+                        <option value="B-Lit">B-Lit</option>
+                        <option value="LED">LED</option>
+                        <option value="N-Lit">N-Lit</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Units</label>
+                    <input type="number" class="form-control entry-units" value="1" min="1">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Purchase Cost</label>
+                    <input type="number" class="form-control entry-purchase" placeholder="100000">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Start Date</label>
+                    <input type="date" class="form-control entry-start-date">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Availability</label>
+                    <input type="text" class="form-control entry-availability" placeholder="Imm">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Print Vendor</label>
+                    <input type="text" class="form-control entry-print-vendor" placeholder="Splash">
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let entryCount = 0;
+
+        function addEntry() {
+            document.getElementById('empty-state').style.display = 'none';
+            
+            entryCount++;
+            const template = document.getElementById('entry-template');
+            const clone = template.content.cloneNode(true);
+            
+            const entryCard = clone.querySelector('.entry-card');
+            entryCard.dataset.entryId = entryCount;
+            entryCard.querySelector('.entry-number').textContent = entryCount;
+            
+            document.getElementById('entries-container').appendChild(clone);
+            updateEntryCount();
+        }
+
+        function removeEntry(btn) {
+            const entryCard = btn.closest('.entry-card');
+            entryCard.remove();
+            
+            // Renumber entries
+            const entries = document.querySelectorAll('.entry-card');
+            entries.forEach((entry, index) => {
+                entry.querySelector('.entry-number').textContent = index + 1;
+            });
+            
+            if (entries.length === 0) {
+                document.getElementById('empty-state').style.display = 'block';
+            }
+            
+            updateEntryCount();
+        }
+
+        function updateEntryCount() {
+            const entries = document.querySelectorAll('.entry-card');
+            document.getElementById('entry-count').textContent = entries.length;
+        }
+
+        async function generateExcel() {
+            const entries = [];
+            const entryCards = document.querySelectorAll('.entry-card');
+            
+            entryCards.forEach(card => {
+                entries.push({
+                    code: card.querySelector('.entry-code').value,
+                    vendor: card.querySelector('.entry-vendor').value,
+                    width: card.querySelector('.entry-width').value || 0,
+                    height: card.querySelector('.entry-height').value || 0,
+                    area: card.querySelector('.entry-area').value,
+                    location: card.querySelector('.entry-location').value,
+                    media_type: card.querySelector('.entry-media-type').value,
+                    traffic: card.querySelector('.entry-traffic').value,
+                    lighting_type: card.querySelector('.entry-lighting').value,
+                    units: card.querySelector('.entry-units').value || 1,
+                    purchase_cost: card.querySelector('.entry-purchase').value || 0,
+                    start_date: card.querySelector('.entry-start-date').value,
+                    availability: card.querySelector('.entry-availability').value,
+                    print_vendor: card.querySelector('.entry-print-vendor').value
+                });
+            });
+            
+            if (entries.length === 0) {
+                alert('Please add at least one entry');
+                return;
+            }
+            
+            const requestData = {
+                entries: entries,
+                client_name: document.getElementById('client-name').value,
+                days: document.getElementById('campaign-days').value,
+                profit_percentage: document.getElementById('profit-percentage').value,
+                po_prefix: document.getElementById('po-prefix').value
+            };
+            
+            // Show loading
+            document.getElementById('loading-overlay').classList.add('show');
+            
+            try {
+                const response = await fetch('/generate-excel', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestData)
+                });
+                
+                const data = await response.json();
+                
+                document.getElementById('loading-overlay').classList.remove('show');
+                
+                if (data.success) {
+                    document.getElementById('download-link').href = data.download_url;
+                    const modal = new bootstrap.Modal(document.getElementById('download-modal'));
+                    modal.show();
+                } else {
+                    alert('Generation failed: ' + data.error);
+                }
+            } catch (error) {
+                document.getElementById('loading-overlay').classList.remove('show');
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // Add first entry on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set default start date to today
+        });
+    </script>
+</body>
+</html>

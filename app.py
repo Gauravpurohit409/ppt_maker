@@ -1,14 +1,15 @@
 """
 Flask Web Application for Media PPT Maker
-Upload images, add details, and download generated PPT
+Upload images, add details, and download generated PPT or Excel Cost Sheet
 """
 
 import os
 import uuid
-from datetime import datetime
+from datetime import datetime, date
 from flask import Flask, render_template, request, jsonify, send_file, redirect, url_for
 from werkzeug.utils import secure_filename
 from media_ppt_maker import MediaPPTMaker, MediaPPTConfig, MediaSlideData
+from excel_generator import CostSheetGenerator, CostSheetConfig, MediaEntry
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'your-secret-key-change-in-production'
@@ -159,6 +160,91 @@ def preview_image(filename):
     if os.path.exists(filepath):
         return send_file(filepath)
     return jsonify({'error': 'Image not found'}), 404
+
+
+@app.route('/excel')
+def excel_page():
+    """Excel cost sheet generator page"""
+    return render_template('excel.html')
+
+
+@app.route('/generate-excel', methods=['POST'])
+def generate_excel():
+    """Generate Excel cost sheet from data"""
+    data = request.json
+    
+    if not data or 'entries' not in data:
+        return jsonify({'error': 'No entries data provided'}), 400
+    
+    entries = data['entries']
+    if not entries:
+        return jsonify({'error': 'At least one entry is required'}), 400
+    
+    # Configure cost sheet
+    config = CostSheetConfig(
+        client_name=data.get('client_name', ''),
+        days=int(data.get('days', 30)),
+        profit_percentage=float(data.get('profit_percentage', 1.2)),
+        po_prefix=data.get('po_prefix', '123/22-23')
+    )
+    
+    generator = CostSheetGenerator(config)
+    
+    # Create media entries
+    media_entries = []
+    for entry in entries:
+        start_date = None
+        if entry.get('start_date'):
+            try:
+                start_date = datetime.strptime(entry['start_date'], '%Y-%m-%d').date()
+            except:
+                pass
+        
+        media_entries.append(MediaEntry(
+            code=entry.get('code', ''),
+            vendor=entry.get('vendor', ''),
+            width=int(entry.get('width', 0)),
+            height=int(entry.get('height', 0)),
+            area=entry.get('area', ''),
+            location=entry.get('location', ''),
+            media_type=entry.get('media_type', 'Billboard'),
+            traffic=entry.get('traffic', 'MT'),
+            lighting_type=entry.get('lighting_type', 'F-Lit'),
+            units=int(entry.get('units', 1)),
+            purchase_cost=float(entry.get('purchase_cost', 0)),
+            availability=entry.get('availability', ''),
+            start_date=start_date,
+            print_vendor=entry.get('print_vendor', ''),
+            po_number=entry.get('po_number', '')
+        ))
+    
+    # Generate unique output filename
+    output_filename = f"cost_sheet_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+    output_path = os.path.join(app.config['OUTPUT_FOLDER'], output_filename)
+    
+    try:
+        generator.generate(media_entries, output_path)
+        return jsonify({
+            'success': True,
+            'filename': output_filename,
+            'download_url': url_for('download_excel', filename=output_filename)
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/download-excel/<filename>')
+def download_excel(filename):
+    """Download generated Excel file"""
+    filepath = os.path.join(app.config['OUTPUT_FOLDER'], filename)
+    if os.path.exists(filepath):
+        return send_file(
+            filepath,
+            as_attachment=True,
+            download_name=filename,
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        )
+    return jsonify({'error': 'File not found'}), 404
 
 
 if __name__ == '__main__':
