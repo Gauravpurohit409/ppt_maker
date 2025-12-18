@@ -1,0 +1,25 @@
+# Image Paths for PPT Maker
+# Each line can be in one of these formats:
+#
+# Simple format (path only):
+# /path/to/image.jpg
+#
+# With title:
+# /path/to/image.jpg | My Slide Title
+#
+# With title and subtitle:
+# /path/to/image.jpg | My Slide Title | My Subtitle
+#
+# JSON format (for full customization):
+# {"path": "/path/to/image.jpg", "title": "Title", "position": "center", "background_color": "#F0F0F0"}
+#
+# Available position values: center, top_left, top_right, bottom_left, bottom_right, full_slide
+#
+# Example entries (uncomment and modify paths to use):
+
+# /Users/username/Pictures/photo1.jpg | Welcome
+# /Users/username/Pictures/photo2.png | Our Team | Meet the experts
+# /Users/username/Pictures/photo3.jpg
+
+# JSON format example:
+# {"path": "/Users/username/Pictures/photo4.jpg", "title": "Custom Slide", "position": "center", "background_color": "#FFFFFF", "title_font_size": 40, "title_font_color": "#333333"}

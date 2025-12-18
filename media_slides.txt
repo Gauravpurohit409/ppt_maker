@@ -1,0 +1,6 @@
+# Media Slides Input File
+# Format: image_path | location_description | visibility_category | target_group | media_url | availability | notes
+
+assets/samples/sample_1.jpg | Marine Drive At Junction towards Walkeshwar & Babulnath, 20x20, ET, F-Lit | A+ | HNI Young Families | https://maps.app.goo.gl/D2negBUJXYmx7UCR8 | Imm
+assets/samples/sample_2.png | Marin Line At Princess Street Flyover Towards Coastal Entrance, 20x20, ET, N-Lit | B | Investing Professionals (NRI + Local) | https://maps.app.goo.gl/HBbNrz9JWAR71CN87 | 15th Dec.
+assets/samples/sample_3.jpg | Pedder Road, before Kemps Corner Flyover, Opp. Vama Showroom, 20x20, MT, F-Lit | A+ | HNI Young Families | https://maps.app.goo.gl/9CHeHBKYsWei1f178 | Imm | This site also caters to TG from Pedder Road going towards Marine Drive

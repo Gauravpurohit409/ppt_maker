@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PPT Maker - Admin Panel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #1F4E79;
+            --secondary-color: #70AD47;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            min-height: 100vh;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color), #2d6da3);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 25px rgba(0,0,0,0.12);
+        }
+        
+        .slide-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+        
+        .slide-number {
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            width: 30px;
+            height: 30px;
+            background: var(--primary-color);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .upload-zone {
+            border: 2px dashed #dee2e6;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8f9fa;
+        }
+        
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: var(--primary-color);
+            background: #e8f4ff;
+        }
+        
+        .upload-zone i {
+            font-size: 48px;
+            color: #6c757d;
+        }
+        
+        .image-preview {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+        
+        .preview-container {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .remove-image {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .btn-primary {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        .btn-primary:hover {
+            background: #164060;
+            border-color: #164060;
+        }
+        
+        .btn-success {
+            background: var(--secondary-color);
+            border-color: var(--secondary-color);
+        }
+        
+        .status-badge {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+        
+        .status-imm {
+            background: var(--secondary-color);
+            color: white;
+        }
+        
+        .status-date {
+            background: #FFC000;
+            color: #333;
+        }
+        
+        #slides-container {
+            min-height: 200px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+        
+        .empty-state i {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            font-weight: 500;
+            color: #495057;
+        }
+        
+        .slide-preview {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+        
+        .slide-preview-layout {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 10px;
+            font-size: 12px;
+        }
+        
+        .preview-image-area {
+            background: #dee2e6;
+            border-radius: 4px;
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        
+        .preview-image-area img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+        
+        .preview-info-panel {
+            background: white;
+            border-radius: 4px;
+            padding: 8px;
+            font-size: 10px;
+        }
+        
+        .preview-bottom-bar {
+            grid-column: 1 / -1;
+            background: var(--primary-color);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 10px;
+            text-align: center;
+        }
+        
+        .preview-status {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: var(--secondary-color);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 9px;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+        
+        .loading-overlay.show {
+            display: flex;
+        }
+        
+        .loading-content {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        
+        .download-modal .modal-body {
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .download-modal i {
+            font-size: 64px;
+            color: var(--secondary-color);
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark mb-4">
+        <div class="container">
+            <span class="navbar-brand mb-0 h1">
+                <i class="bi bi-file-earmark-ppt me-2"></i>
+                Media PPT Maker
+            </span>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        <div class="row">
+            <!-- Left Column - Slide Builder -->
+            <div class="col-lg-8">
+                <div class="card mb-4">
+                    <div class="card-header bg-white py-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="bi bi-layers me-2"></i>Slides</h5>
+                            <button class="btn btn-primary btn-sm" onclick="addSlide()">
+                                <i class="bi bi-plus-lg me-1"></i>Add Slide
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="slides-container">
+                            <div class="empty-state" id="empty-state">
+                                <i class="bi bi-images"></i>
+                                <h5>No Slides Yet</h5>
+                                <p>Click "Add Slide" to start building your presentation</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Settings & Generate -->
+            <div class="col-lg-4">
+                <!-- Cover Image -->
+                <div class="card mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0"><i class="bi bi-image me-2"></i>Cover Slide (Optional)</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="upload-zone" id="cover-upload-zone" onclick="document.getElementById('cover-input').click()">
+                            <input type="file" id="cover-input" accept="image/*" hidden onchange="uploadCover(this)">
+                            <div id="cover-preview-area">
+                                <i class="bi bi-cloud-arrow-up"></i>
+                                <p class="mt-2 mb-0">Click to upload cover image</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings -->
+                <div class="card mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h6 class="mb-0"><i class="bi bi-gear me-2"></i>Settings</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="add-thank-you" checked>
+                            <label class="form-check-label" for="add-thank-you">
+                                Add Thank You Slide
+                            </label>
+                        </div>
+                        <div class="mb-0">
+                            <label class="form-label">Thank You Text</label>
+                            <input type="text" class="form-control" id="thank-you-text" value="Thank You">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Generate Button -->
+                <div class="card">
+                    <div class="card-body">
+                        <button class="btn btn-success btn-lg w-100" onclick="generatePPT()">
+                            <i class="bi bi-download me-2"></i>Generate & Download PPT
+                        </button>
+                        <p class="text-muted small mt-2 mb-0 text-center">
+                            <span id="slide-count">0</span> slides ready
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="loading-content">
+            <div class="spinner-border text-primary mb-3" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <h5>Generating Presentation...</h5>
+            <p class="text-muted mb-0">Please wait</p>
+        </div>
+    </div>
+
+    <!-- Download Modal -->
+    <div class="modal fade download-modal" id="download-modal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <i class="bi bi-check-circle mb-3"></i>
+                    <h4>Presentation Ready!</h4>
+                    <p class="text-muted">Your PPT has been generated successfully</p>
+                    <a href="#" id="download-link" class="btn btn-success btn-lg">
+                        <i class="bi bi-download me-2"></i>Download PPT
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide Template -->
+    <template id="slide-template">
+        <div class="slide-card" data-slide-id="">
+            <div class="slide-number"></div>
+            <button class="btn btn-sm btn-outline-danger position-absolute" style="top: 10px; right: 10px;" onclick="removeSlide(this)">
+                <i class="bi bi-trash"></i>
+            </button>
+            
+            <div class="row">
+                <div class="col-md-5">
+                    <label class="form-label">Image</label>
+                    <div class="upload-zone slide-upload-zone" onclick="triggerUpload(this)">
+                        <input type="file" class="slide-image-input" accept="image/*" hidden onchange="uploadSlideImage(this)">
+                        <div class="upload-placeholder">
+                            <i class="bi bi-cloud-arrow-up"></i>
+                            <p class="mt-2 mb-0 small">Click to upload</p>
+                        </div>
+                        <div class="preview-container" style="display: none;">
+                            <img class="image-preview" src="">
+                            <button class="remove-image" onclick="event.stopPropagation(); clearSlideImage(this)">
+                                <i class="bi bi-x"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <input type="hidden" class="slide-image-filename">
+                </div>
+                
+                <div class="col-md-7">
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label">Status</label>
+                            <select class="form-select slide-status">
+                                <option value="Imm">Immediate (Imm)</option>
+                                <option value="Available">Available</option>
+                                <option value="Booked">Booked</option>
+                                <option value="1st Jan.">1st Jan.</option>
+                                <option value="15th Jan.">15th Jan.</option>
+                                <option value="1st Feb.">1st Feb.</option>
+                                <option value="custom">Custom Date...</option>
+                            </select>
+                            <input type="text" class="form-control mt-1 slide-custom-status" placeholder="Enter custom status" style="display: none;">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Visibility Category</label>
+                            <select class="form-select slide-visibility">
+                                <option value="">Select...</option>
+                                <option value="A+">A+</option>
+                                <option value="A">A</option>
+                                <option value="B">B</option>
+                                <option value="C">C</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Target Group</label>
+                            <input type="text" class="form-control slide-target-group" placeholder="e.g., HNI Young Families">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Media Location URL</label>
+                            <input type="url" class="form-control slide-media-url" placeholder="https://maps.app.goo.gl/...">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Bottom Line Text</label>
+                            <input type="text" class="form-control slide-bottom-text" placeholder="Location description, dimensions, type">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Notes (Optional)</label>
+                            <textarea class="form-control slide-notes" rows="2" placeholder="Additional notes..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let slideCount = 0;
+        let coverImageFilename = null;
+
+        function addSlide() {
+            document.getElementById('empty-state').style.display = 'none';
+            
+            slideCount++;
+            const template = document.getElementById('slide-template');
+            const clone = template.content.cloneNode(true);
+            
+            const slideCard = clone.querySelector('.slide-card');
+            slideCard.dataset.slideId = slideCount;
+            slideCard.querySelector('.slide-number').textContent = slideCount;
+            
+            // Handle status dropdown custom option
+            const statusSelect = clone.querySelector('.slide-status');
+            const customStatus = clone.querySelector('.slide-custom-status');
+            statusSelect.addEventListener('change', function() {
+                if (this.value === 'custom') {
+                    customStatus.style.display = 'block';
+                    customStatus.focus();
+                } else {
+                    customStatus.style.display = 'none';
+                }
+            });
+            
+            document.getElementById('slides-container').appendChild(clone);
+            updateSlideCount();
+        }
+
+        function removeSlide(btn) {
+            const slideCard = btn.closest('.slide-card');
+            slideCard.remove();
+            
+            // Renumber slides
+            const slides = document.querySelectorAll('.slide-card');
+            slides.forEach((slide, index) => {
+                slide.querySelector('.slide-number').textContent = index + 1;
+            });
+            
+            if (slides.length === 0) {
+                document.getElementById('empty-state').style.display = 'block';
+            }
+            
+            updateSlideCount();
+        }
+
+        function triggerUpload(zone) {
+            zone.querySelector('.slide-image-input').click();
+        }
+
+        async function uploadSlideImage(input) {
+            const file = input.files[0];
+            if (!file) return;
+            
+            const formData = new FormData();
+            formData.append('image', file);
+            
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    const zone = input.closest('.slide-upload-zone');
+                    const placeholder = zone.querySelector('.upload-placeholder');
+                    const previewContainer = zone.querySelector('.preview-container');
+                    const preview = zone.querySelector('.image-preview');
+                    const filenameInput = zone.parentElement.querySelector('.slide-image-filename');
+                    
+                    preview.src = `/preview-image/${data.filename}`;
+                    filenameInput.value = data.filename;
+                    
+                    placeholder.style.display = 'none';
+                    previewContainer.style.display = 'inline-block';
+                    
+                    updateSlideCount();
+                } else {
+                    alert('Upload failed: ' + data.error);
+                }
+            } catch (error) {
+                alert('Upload error: ' + error.message);
+            }
+        }
+
+        function clearSlideImage(btn) {
+            const zone = btn.closest('.slide-upload-zone');
+            const placeholder = zone.querySelector('.upload-placeholder');
+            const previewContainer = zone.querySelector('.preview-container');
+            const filenameInput = zone.parentElement.querySelector('.slide-image-filename');
+            const input = zone.querySelector('.slide-image-input');
+            
+            previewContainer.style.display = 'none';
+            placeholder.style.display = 'block';
+            filenameInput.value = '';
+            input.value = '';
+            
+            updateSlideCount();
+        }
+
+        async function uploadCover(input) {
+            const file = input.files[0];
+            if (!file) return;
+            
+            const formData = new FormData();
+            formData.append('image', file);
+            
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    coverImageFilename = data.filename;
+                    const previewArea = document.getElementById('cover-preview-area');
+                    previewArea.innerHTML = `
+                        <div class="preview-container">
+                            <img src="/preview-image/${data.filename}" class="image-preview">
+                            <button class="remove-image" onclick="event.stopPropagation(); clearCover()">
+                                <i class="bi bi-x"></i>
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    alert('Upload failed: ' + data.error);
+                }
+            } catch (error) {
+                alert('Upload error: ' + error.message);
+            }
+        }
+
+        function clearCover() {
+            coverImageFilename = null;
+            document.getElementById('cover-input').value = '';
+            document.getElementById('cover-preview-area').innerHTML = `
+                <i class="bi bi-cloud-arrow-up"></i>
+                <p class="mt-2 mb-0">Click to upload cover image</p>
+            `;
+        }
+
+        function updateSlideCount() {
+            const slides = document.querySelectorAll('.slide-card');
+            const validSlides = Array.from(slides).filter(slide => {
+                return slide.querySelector('.slide-image-filename').value;
+            });
+            document.getElementById('slide-count').textContent = validSlides.length;
+        }
+
+        async function generatePPT() {
+            const slides = [];
+            const slideCards = document.querySelectorAll('.slide-card');
+            
+            slideCards.forEach(card => {
+                const imageFilename = card.querySelector('.slide-image-filename').value;
+                if (!imageFilename) return;
+                
+                const statusSelect = card.querySelector('.slide-status');
+                let status = statusSelect.value;
+                if (status === 'custom') {
+                    status = card.querySelector('.slide-custom-status').value || 'Imm';
+                }
+                
+                slides.push({
+                    image: imageFilename,
+                    status: status,
+                    visibility_category: card.querySelector('.slide-visibility').value,
+                    target_group: card.querySelector('.slide-target-group').value,
+                    media_url: card.querySelector('.slide-media-url').value,
+                    bottom_text: card.querySelector('.slide-bottom-text').value,
+                    notes: card.querySelector('.slide-notes').value
+                });
+            });
+            
+            if (slides.length === 0) {
+                alert('Please add at least one slide with an image');
+                return;
+            }
+            
+            const requestData = {
+                slides: slides,
+                cover_image: coverImageFilename,
+                add_thank_you: document.getElementById('add-thank-you').checked,
+                thank_you_text: document.getElementById('thank-you-text').value
+            };
+            
+            // Show loading
+            document.getElementById('loading-overlay').classList.add('show');
+            
+            try {
+                const response = await fetch('/generate-ppt', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestData)
+                });
+                
+                const data = await response.json();
+                
+                document.getElementById('loading-overlay').classList.remove('show');
+                
+                if (data.success) {
+                    document.getElementById('download-link').href = data.download_url;
+                    const modal = new bootstrap.Modal(document.getElementById('download-modal'));
+                    modal.show();
+                } else {
+                    alert('Generation failed: ' + data.error);
+                }
+            } catch (error) {
+                document.getElementById('loading-overlay').classList.remove('show');
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // Drag and drop support
+        document.querySelectorAll('.upload-zone').forEach(zone => {
+            zone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                zone.classList.add('dragover');
+            });
+            
+            zone.addEventListener('dragleave', () => {
+                zone.classList.remove('dragover');
+            });
+            
+            zone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                zone.classList.remove('dragover');
+                const input = zone.querySelector('input[type="file"]');
+                if (e.dataTransfer.files.length) {
+                    input.files = e.dataTransfer.files;
+                    input.dispatchEvent(new Event('change'));
+                }
+            });
+        });
+    </script>
+</body>
+</html>
